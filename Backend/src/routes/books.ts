@@ -16,6 +16,7 @@ import { chunkText } from "../services/chunkService.js";
 import { generateEmbeddings } from "../services/embeddingService.js";
 import { BookChunk } from '../models/BookChunk.js';
 import { answerBookQuestion } from "../services/ragService.js";
+import { addIndexingJob } from "../queues/indexingQueue.js";
 
 const router = Router();
 
@@ -184,6 +185,13 @@ router.post("/confirm-upload", authenticate, async (req, res) => {
                 title: title.trim(),
                 fileKey,
             });
+
+            // Add indexing job to the queue after creating book
+            await addIndexingJob({
+                bookId: book._id.toString(),
+                userId: user._id.toString(),
+            });
+            
         } catch (error) {
             console.error("Failed to create book in MongoDB", error);
 

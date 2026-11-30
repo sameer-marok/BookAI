@@ -20,7 +20,13 @@ const bookSchema = new mongoose.Schema(
         fileKey: {
             type: String,
             required: true
-        }
+        },
+        // the current indexing status of the book
+        indexingStatus: {
+            type: String,
+            enum: ["pending", "processing", "completed", "failed"],
+            default: "pending",
+        },
     },
     {
         timestamps: true
