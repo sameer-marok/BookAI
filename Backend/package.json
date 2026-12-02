@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
-    "start": "node dist/server.js"
+    "start": "node dist/server.js",
+    "worker:dev": "tsx watch src/workers/indexingWorker.ts",
+    "worker": "node dist/workers/indexingWorker.js"
   },
   "keywords": [],
   "author": "",
@@ -15,9 +17,11 @@
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1153.0",
     "@aws-sdk/s3-request-presigner": "^3.1169.0",
+    "bullmq": "^6.7.10",
     "dotenv": "^18.0.1",
     "express": "^5.2.1",
     "firebase-admin": "^14.4.0",
+    "ioredis": "^6.1.0",
     "mongoose": "^9.10.2",
     "multer": "^2.4.0",
     "openai": "^7.60.0",

@@ -1,3 +1,5 @@
+import "dotenv/config";
+
 function getEnv(name: string): string {
     const value = process.env[name];
 
@@ -32,5 +34,10 @@ export const env = {
 
     openai: {
         apiKey: getEnv("OPENAI_API_KEY"),
+    },
+
+    redis: {
+        host: getEnv("REDIS_HOST"),
+        port: Number(process.env.REDIS_PORT) || 6379,
     },
 };
