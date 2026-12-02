@@ -24,6 +24,8 @@ export async function addIndexingJob(data: IndexingJobData) {
                 type: "exponential",
                 delay: 5000,
             },
+            removeOnComplete: true, // Automatically remove job from the queue when completed
+            removeOnFail: true, // Automatically remove job from the queue when it fails
         }
     );
 }

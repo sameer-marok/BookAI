@@ -1,3 +1,4 @@
+
 import mongoose from "mongoose";
 import { Book } from "../models/Book.js";
 import { BookChunk } from "../models/BookChunk.js";
@@ -30,25 +31,40 @@ export async function indexBook(bookId: string, userId: string) {
         bookId: book._id
     })
 
-     // 3. Generate embeddings and save in batches
-    const BATCH_SIZE = 100;
+    try {
+        // 3. Generate embeddings and save chunks in batches
+        const BATCH_SIZE = 100;
 
-    for (let i = 0; i < chunks.length; i += BATCH_SIZE) {
-        const batch = chunks.slice(i, i + BATCH_SIZE);
+        for (let i = 0; i < chunks.length; i += BATCH_SIZE) {
+            // Get the next batch of chunks
+            const batch = chunks.slice(i, i + BATCH_SIZE);
 
-        const embeddings = await generateEmbeddings(batch);
+            // Generate an embedding for each chunk in this batch
+            const embeddings = await generateEmbeddings(batch);
 
-        const documents = batch.map((chunk, index) => ({
+            // Combine each chunk with its corresponding embedding and metadata
+            const documents = batch.map((chunk, index) => ({
+                bookId: book._id,
+                userId: book.userId,
+                chunkIndex: i + index,
+                text: chunk,
+                embedding: embeddings[index],
+            }));
+
+            // 4. Insert this batch into MongoDB
+            await BookChunk.insertMany(documents);
+        }
+    } catch (error) {
+        // If any batch fails, remove all chunks already inserted for this book.
+        // This prevents incomplete indexing from being used for answering questions.
+        await BookChunk.deleteMany({
             bookId: book._id,
-            userId: book.userId,
-            chunkIndex: i + index,
-            text: chunk,
-            embedding: embeddings[index],
-        }));
+        });
 
-        // 4. Save chunks and embeddings to MongoDB
-        await BookChunk.insertMany(documents);
+        // Rethrow the error so BullMQ can retry the indexing job
+        throw error;
     }
 
-    return chunks.length
+    // Return the total number of successfully indexed chunks
+    return chunks.length;
 }
