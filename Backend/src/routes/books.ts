@@ -223,72 +223,6 @@ router.post("/confirm-upload", authenticate, async (req, res) => {
     }
 })
 
-// Route to extract text from a PDF of a specific book
-router.get("/:bookId/extract", authenticate, async (req, res) => {
-    try {
-        const {bookId} = req.params
-
-        if (!mongoose.isValidObjectId(bookId)) {
-            return res.status(400).json({
-                message: "Invalid book ID",
-            });
-        }
-
-        const user = await User.findOne({
-            firebaseUid: req.user?.firebaseUid,
-        });
-
-        if (!user) {
-            return res.status(404).json({
-                message: "User not found",
-            });
-        }
-
-        const book = await Book.findOne({
-            _id: bookId,
-            userId: user._id,
-        });
-
-        if (!book) {
-            return res.status(404).json({
-                message: "Book not found",
-            });
-        }
-
-        const text = await extractPdfText(book.fileKey);
-
-        // Split the extracted text into chunks
-        const chunks = chunkText(text);
-
-        const embeddings = await generateEmbeddings(chunks)
-
-        const chunkDocuments = chunks.map((chunk, index) => ({
-            bookId: book._id,
-            userId: user._id,
-            chunkIndex: index,
-            text: chunk,
-            embedding: embeddings[index],
-        }));
-
-        await BookChunk.insertMany(chunkDocuments);
-
-        return res.json({
-            bookId: book.id,
-            title: book.title,
-            totalChunks: chunks.length,
-            totalEmbeddings: embeddings.length,
-            embeddingDimensions: embeddings[0]?.length ?? 0,
-        });
-
-    } catch (error) {
-        console.error("Failed to extract PDF text", error);
-
-        return res.status(500).json({
-            message: "Failed to extract PDF text",
-        });
-    }
-})
-
 // Route to ask a question about a specific book using the RAG service
 router.post("/:bookId/ask", authenticate, async (req, res) => {
     try {
@@ -405,6 +339,73 @@ router.get("/:bookId/status", authenticate, async (req, res) => {
     }
 });
 
+// DEPRECATED: The route to extract text from a PDF of a specific book
+// New method: Extract is handled via the RAG service for question answering
+// Route to extract text from a PDF of a specific book
+router.get("/:bookId/extract", authenticate, async (req, res) => {
+    try {
+        const {bookId} = req.params
+
+        if (!mongoose.isValidObjectId(bookId)) {
+            return res.status(400).json({
+                message: "Invalid book ID",
+            });
+        }
+
+        const user = await User.findOne({
+            firebaseUid: req.user?.firebaseUid,
+        });
+
+        if (!user) {
+            return res.status(404).json({
+                message: "User not found",
+            });
+        }
+
+        const book = await Book.findOne({
+            _id: bookId,
+            userId: user._id,
+        });
+
+        if (!book) {
+            return res.status(404).json({
+                message: "Book not found",
+            });
+        }
+
+        const text = await extractPdfText(book.fileKey);
+
+        // Split the extracted text into chunks
+        const chunks = chunkText(text);
+
+        const embeddings = await generateEmbeddings(chunks)
+
+        const chunkDocuments = chunks.map((chunk, index) => ({
+            bookId: book._id,
+            userId: user._id,
+            chunkIndex: index,
+            text: chunk,
+            embedding: embeddings[index],
+        }));
+
+        await BookChunk.insertMany(chunkDocuments);
+
+        return res.json({
+            bookId: book.id,
+            title: book.title,
+            totalChunks: chunks.length,
+            totalEmbeddings: embeddings.length,
+            embeddingDimensions: embeddings[0]?.length ?? 0,
+        });
+
+    } catch (error) {
+        console.error("Failed to extract PDF text", error);
+
+        return res.status(500).json({
+            message: "Failed to extract PDF text",
+        });
+    }
+})
 
 // DEPRECATED: This route is used to upload a PDF for a specific book via backend
 // New method: Upload directly from Android to S3 using pre-signed URLs
