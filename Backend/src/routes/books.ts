@@ -223,6 +223,124 @@ router.post("/confirm-upload", authenticate, async (req, res) => {
     }
 })
 
+// Route to ask a question about a specific book using the RAG service
+router.post("/:bookId/ask", authenticate, async (req, res) => {
+    try {
+        const { bookId } = req.params;
+        const { question } = req.body;
+
+        if (typeof bookId !== "string") {
+            return res.status(400).json({
+                message: "Invalid book ID",
+            });
+        }
+
+        if (!question || typeof question !== "string" || !question.trim()) {
+            return res.status(400).json({
+                message: "Question is required",
+            });
+        }
+
+        const user = await User.findOne({
+            firebaseUid: req.user?.firebaseUid,
+        });
+
+        if (!user) {
+            return res.status(404).json({
+                message: "User not found",
+            });
+        }
+
+        const book = await Book.findOne({
+            _id: bookId,
+            userId: user._id,
+        });
+
+        if (!book) {
+            return res.status(404).json({
+                message: "Book not found",
+            });
+        }
+
+        // Ensure the book has finished indexing before answering questions
+        if (book.indexingStatus !== "completed") {
+            return res.status(409).json({
+                message:
+                    book.indexingStatus === "failed"
+                        ? "Book indexing failed. Please try indexing again."
+                        : "Book is still being indexed. Please try again later.",
+                indexingStatus: book.indexingStatus,
+            });
+        }
+
+        const answer = await answerBookQuestion(question, bookId);
+
+        return res.json({ answer });
+
+    } catch (error) {
+        console.error("Error answering book question:", error);
+
+        return res.status(500).json({
+            message: "Failed to answer question",
+        });
+    }
+});
+
+
+// Get indexing status for a specific book
+router.get("/:bookId/status", authenticate, async (req, res) => {
+    try {
+        const { bookId } = req.params;
+
+        // Validate book ID
+        if (
+            typeof bookId !== "string" ||
+            !mongoose.isValidObjectId(bookId)
+        ) {
+            return res.status(400).json({
+                message: "Invalid book ID",
+            });
+        }
+
+        // Find the authenticated user
+        const user = await User.findOne({
+            firebaseUid: req.user?.firebaseUid,
+        });
+
+        if (!user) {
+            return res.status(404).json({
+                message: "User not found",
+            });
+        }
+
+        // Find the book and verify ownership
+        const book = await Book.findOne({
+            _id: bookId,
+            userId: user._id,
+        });
+
+        if (!book) {
+            return res.status(404).json({
+                message: "Book not found",
+            });
+        }
+
+        return res.json({
+            bookId: book._id.toString(),
+            indexingStatus: book.indexingStatus,
+        });
+
+    } catch (error) {
+        console.error("Error retrieving indexing status:", error);
+
+        return res.status(500).json({
+            message: "Failed to retrieve indexing status",
+        });
+    }
+});
+
+// DEPRECATED: The route to extract text from a PDF of a specific book
+// New method: Extract is handled via the RAG service for question answering
 // Route to extract text from a PDF of a specific book
 router.get("/:bookId/extract", authenticate, async (req, res) => {
     try {
@@ -288,58 +406,6 @@ router.get("/:bookId/extract", authenticate, async (req, res) => {
         });
     }
 })
-
-// Route to ask a question about a specific book using the RAG service
-router.post("/:bookId/ask", authenticate, async (req, res) => {
-    try {
-        const { bookId } = req.params;
-        const { question } = req.body;
-
-        if (typeof bookId !== "string") {
-            return res.status(400).json({
-                message: "Invalid book ID",
-            });
-        }
-
-        if (!question || typeof question !== "string" || !question.trim()) {
-            return res.status(400).json({
-                message: "Question is required",
-            });
-        }
-
-        const user = await User.findOne({
-            firebaseUid: req.user?.firebaseUid,
-        });
-
-        if (!user) {
-            return res.status(404).json({
-                message: "User not found",
-            });
-        }
-
-        const book = await Book.findOne({
-            _id: bookId,
-            userId: user._id,
-        });
-
-        if (!book) {
-            return res.status(404).json({
-                message: "Book not found",
-            });
-        }
-
-        const answer = await answerBookQuestion(question, bookId);
-
-        return res.json({ answer });
-
-    } catch (error) {
-        console.error("Error answering book question:", error);
-
-        return res.status(500).json({
-            message: "Failed to answer question",
-        });
-    }
-});
 
 // DEPRECATED: This route is used to upload a PDF for a specific book via backend
 // New method: Upload directly from Android to S3 using pre-signed URLs

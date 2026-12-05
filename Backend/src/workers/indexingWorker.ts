@@ -21,14 +21,14 @@ async function startWorker() {
 
             console.log(`Starting indexing for book: ${bookId}`);
 
-            // Update the indexing status to "processing" in the database
-            await Book.findByIdAndUpdate(
-                bookId, 
-                { indexingStatus: "processing" }
-            );
-
             // We'll call the actual indexing service here
             try {
+                // Update the indexing status to "processing" in the database
+                await Book.findByIdAndUpdate(
+                    bookId, 
+                    { indexingStatus: "processing" }
+                );
+
                 const totalChunks = await indexBook(bookId, userId);
 
                 await Book.findByIdAndUpdate(bookId, {
@@ -37,9 +37,15 @@ async function startWorker() {
                 
                 console.log(`Indexing completed for book: ${bookId}, total chunks: ${totalChunks}`);
             } catch (error) {
-                await Book.findByIdAndUpdate(bookId, {
+                // We only mark the book as failed after the final attempt
+                const maxAttempts = job.opts.attempts ?? 1; // Get the maximum number of attempts for this job
+                const isFinalAttempt = job.attemptsMade + 1 >= maxAttempts; // Check if this is the final attempt for the job
+                // If this is the final attempt, mark the book as failed in the database
+                if (isFinalAttempt) {
+                    await Book.findByIdAndUpdate(bookId, {
                     indexingStatus: "failed",
-                });
+                    });
+                }
 
                 throw error;
             }
