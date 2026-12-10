@@ -52,6 +52,7 @@ router.get("/", authenticate, async (req, res) => {
         res.json(books.map(book => ({
             id: book._id.toString(),
             title: book.title,
+            indexingStatus: book.indexingStatus ?? "pending", // Default to "pending" if indexing status is not set
         })))
 
     } catch (error) {
@@ -335,6 +336,87 @@ router.get("/:bookId/status", authenticate, async (req, res) => {
 
         return res.status(500).json({
             message: "Failed to retrieve indexing status",
+        });
+    }
+});
+
+// Request indexing for a book whose previous indexing attempt failed
+router.post("/:bookId/request-indexing", authenticate, async (req, res) => {
+    try {
+        const { bookId } = req.params;
+
+        // Validate book ID
+        if (!mongoose.isValidObjectId(bookId)) {
+            return res.status(400).json({
+                message: "Invalid book ID",
+            });
+        }
+
+        // Find the authenticated user
+        const user = await User.findOne({
+            firebaseUid: req.user?.firebaseUid,
+        });
+
+        if (!user) {
+            return res.status(404).json({
+                message: "User not found",
+            });
+        }
+
+        // Verify that the book belongs to this user
+        const book = await Book.findOne({
+            _id: bookId,
+            userId: user._id,
+        });
+
+        if (!book) {
+            return res.status(404).json({
+                message: "Book not found",
+            });
+        }
+
+        // Only allow indexing requests for books that failed indexing
+        if (book.indexingStatus !== "failed") {
+            return res.status(409).json({
+                message: "Book cannot be indexed in its current state",
+                indexingStatus: book.indexingStatus,
+            });
+        }
+
+        // Reset status before requesting a new indexing job
+        book.indexingStatus = "pending";
+        await book.save();
+
+        try {
+            await addIndexingJob({
+                bookId: book._id.toString(),
+                userId: user._id.toString(),
+            });
+        } catch (error) {
+            // If enqueueing fails, revert the status to failed
+            await Book.updateOne(
+                {
+                    _id: book._id,
+                    indexingStatus: "pending",
+                },
+                {
+                    $set: { indexingStatus: "failed" },
+                }
+            );
+
+            throw error;
+        }
+
+        return res.json({
+            bookId: book._id.toString(),
+            indexingStatus: book.indexingStatus,
+        });
+
+    } catch (error) {
+        console.error("Failed to request book indexing:", error);
+
+        return res.status(500).json({
+            message: "Failed to request book indexing",
         });
     }
 });
