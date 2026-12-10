@@ -4,6 +4,7 @@ import com.sameer.bookai.data.remote.model.AuthSessionResponse
 import com.sameer.bookai.data.remote.model.Book
 import com.sameer.bookai.data.remote.model.ConfirmUploadRequest
 import com.sameer.bookai.data.remote.model.CreateUploadUrlRequest
+import com.sameer.bookai.data.remote.model.IndexingStatusResponse
 import com.sameer.bookai.data.remote.model.UploadUrlResponse
 import okhttp3.RequestBody
 import retrofit2.Response
@@ -12,6 +13,7 @@ import retrofit2.http.GET
 import retrofit2.http.Header
 import retrofit2.http.POST
 import retrofit2.http.PUT
+import retrofit2.http.Path
 import retrofit2.http.Url
 
 interface BookAiApi {
@@ -46,4 +48,18 @@ interface BookAiApi {
         @Header("Content-Type") contentType: String,
         @Body file: RequestBody // The request body containing the file data
     ): Response<Unit>
+
+    // Endpoint to get Indexing status of a book
+    @GET("api/books/{bookId}/status")
+    suspend fun getBookIndexingStatus(
+        @Header("Authorization") token: String,
+        @Path("bookId") bookId: String
+    ): IndexingStatusResponse
+
+    // Endpoint to request indexing of a book
+    @POST("api/books/{bookId}/request-indexing")
+    suspend fun requestBookIndexing(
+        @Header("Authorization") token: String,
+        @Path("bookId") bookId: String
+    ): IndexingStatusResponse
 }
