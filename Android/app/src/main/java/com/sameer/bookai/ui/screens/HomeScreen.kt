@@ -68,7 +68,8 @@ import com.sameer.bookai.ui.theme.BookAINavy
 fun HomeScreen(
     bookViewModel: BookViewModel = viewModel(),
     authViewModel: AuthViewModel = viewModel(),
-    onSignOutClicked: () -> Unit
+    onSignOutClicked: () -> Unit,
+    onBookClicked: (Book) -> Unit
 ) {
     val uiState by bookViewModel.uiState.collectAsStateWithLifecycle()
 
@@ -78,7 +79,8 @@ fun HomeScreen(
         bookViewModel::clearError,
         bookViewModel::loadBooks,
         authViewModel::signOut,
-        onSignOutClicked
+        onSignOutClicked,
+        onBookClicked
     )
 }
 
@@ -93,7 +95,8 @@ fun HomeContent(
     clearError: () -> Unit,
     loadBooks: () -> Unit,
     signOut: () -> Unit,
-    onSignOutClicked: () -> Unit
+    onSignOutClicked: () -> Unit,
+    onBookClicked: (Book) -> Unit
 ) {
     val context = LocalContext.current
     // State for the new book title
@@ -354,7 +357,7 @@ fun HomeContent(
                         BookListItem(
                             book = book,
                             onClick = {
-                                // Book Details navigation will go here
+                                onBookClicked(book)
                             }
                         )
 
@@ -406,7 +409,9 @@ fun HomeScreenPreview() {
             clearError = {},
             loadBooks = {},
             signOut = {},
-        ) { }
+            onSignOutClicked = {},
+            onBookClicked = {}
+        )
     }
 }
 
