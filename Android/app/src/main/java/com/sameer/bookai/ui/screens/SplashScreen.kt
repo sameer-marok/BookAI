@@ -1,4 +1,4 @@
-package com.sameer.bookai
+package com.sameer.bookai.ui.screens
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -8,11 +8,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sameer.bookai.auth.AuthViewModel
-import com.sameer.bookai.ui.theme.BookAITheme
 
 @Composable
 fun SplashScreen(

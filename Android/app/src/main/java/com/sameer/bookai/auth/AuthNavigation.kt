@@ -5,10 +5,10 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.google.firebase.auth.FirebaseAuth
-import com.sameer.bookai.HomeScreen
-import com.sameer.bookai.SignInScreen
-import com.sameer.bookai.SignUpScreen
-import com.sameer.bookai.SplashScreen
+import com.sameer.bookai.ui.screens.HomeScreen
+import com.sameer.bookai.ui.screens.SignInScreen
+import com.sameer.bookai.ui.screens.SignUpScreen
+import com.sameer.bookai.ui.screens.SplashScreen
 
 @Composable
 fun AuthNavigation() {
