@@ -1,4 +1,4 @@
-package com.sameer.bookai
+package com.sameer.bookai.ui.theme
 
 import androidx.compose.ui.graphics.Color
 

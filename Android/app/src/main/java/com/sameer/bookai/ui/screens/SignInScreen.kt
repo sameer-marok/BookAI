@@ -1,4 +1,4 @@
-package com.sameer.bookai
+package com.sameer.bookai.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,40 +34,45 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sameer.bookai.auth.AuthUiState
 import com.sameer.bookai.auth.AuthViewModel
+import com.sameer.bookai.ui.theme.BookAIBackground
+import com.sameer.bookai.ui.theme.BookAINavy
+import com.sameer.bookai.ui.theme.BookAIPrimary
+import com.sameer.bookai.ui.theme.BookAISecondary
 import com.sameer.bookai.ui.theme.BookAITheme
 
 @Composable
-fun SignUpScreen(
+fun SignInScreen(
     viewModel: AuthViewModel = viewModel(),
-    onSignInClick: () -> Unit,
-    onSignUpSuccess: () -> Unit
+    onSignUpClicked: () -> Unit,
+    onLoginSuccess: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
+    // we are using LaunchedEffect to observe changes in the isLoggedIn state.
+    // When it becomes true, we call onLoginSuccess to navigate to the home screen.
     LaunchedEffect(uiState.isLoggedIn) {
         if (uiState.isLoggedIn) {
-            onSignUpSuccess()
+            onLoginSuccess()
         }
     }
 
-    SignUpContent(
+    SignInContent(
         uiState = uiState,
-        onSignUp = viewModel::signUp,
-        onValidationError = viewModel::setValidationError,
-        onSignInClick = onSignInClick
+        onSignIn = viewModel::signIn,
+        onClearError = { viewModel.setValidationError("") },
+        onSignUpClicked = onSignUpClicked
     )
 }
 
 @Composable
-fun SignUpContent(
+fun SignInContent(
     uiState: AuthUiState,
-    onSignUp: (String, String) -> Unit,
-    onValidationError: (String) -> Unit,
-    onSignInClick: () -> Unit
+    onSignIn: (String, String) -> Unit,
+    onClearError: () -> Unit,
+    onSignUpClicked: () -> Unit
 ) {
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
-    var confirmPassword by rememberSaveable { mutableStateOf("") }
 
     Column(
         modifier = Modifier
@@ -98,11 +104,12 @@ fun SignUpContent(
 
         Spacer(modifier = Modifier.height(65.dp))
 
+        // Title
         Column(
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(
-                text = "Create Account",
+                text = "Sign In",
                 fontSize = 29.sp,
                 fontWeight = FontWeight.Bold,
                 color = BookAINavy
@@ -111,7 +118,7 @@ fun SignUpContent(
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = "Create your account and start your reading journey.",
+                text = "Welcome back! Sign in to continue your reading journey.",
                 fontSize = 16.sp,
                 color = BookAISecondary
             )
@@ -119,6 +126,7 @@ fun SignUpContent(
 
         Spacer(modifier = Modifier.height(24.dp))
 
+        // Email
         OutlinedTextField(
             value = email,
             onValueChange = { email = it },
@@ -132,9 +140,15 @@ fun SignUpContent(
 
         Spacer(modifier = Modifier.height(14.dp))
 
+        // Password
         OutlinedTextField(
             value = password,
-            onValueChange = { password = it },
+            onValueChange = {
+                password = it
+                if (uiState.errorMessage != null) {
+                    onClearError()
+                }
+            },
             modifier = Modifier.fillMaxWidth(),
             placeholder = {
                 Text("Password")
@@ -144,41 +158,39 @@ fun SignUpContent(
             shape = RoundedCornerShape(18.dp)
         )
 
-        Spacer(modifier = Modifier.height(14.dp))
+        // Conditional text field that shows login errors
+        uiState.errorMessage?.let { error ->
+            Spacer(modifier = Modifier.height(8.dp))
 
-        OutlinedTextField(
-            value = confirmPassword,
-            onValueChange = {
-                confirmPassword = it
-                if (uiState.errorMessage != null) {
-                    onValidationError("")
-                }
-            },
+            Text(
+                text = error,
+                color = Color.Red,
+                fontSize = 14.sp,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        Spacer(modifier = Modifier.height(4.dp))
+
+        // Forgot password
+        Row(
             modifier = Modifier.fillMaxWidth(),
-            placeholder = {
-                Text("Confirm Password")
-            },
-            singleLine = true,
-            visualTransformation = PasswordVisualTransformation(),
-            shape = RoundedCornerShape(18.dp)
-        )
+            horizontalArrangement = Arrangement.End
+        ) {
+            Text(
+                text = "Forgot password?",
+                color = BookAIPrimary,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 15.sp
+            )
+        }
 
         Spacer(modifier = Modifier.height(26.dp))
 
+        // Sign in button
         Button(
             onClick = {
-                when {
-                    password.isBlank() -> {
-                        onValidationError("Password cannot be empty.")
-                    }
-                    password != confirmPassword -> {
-                        onValidationError("Passwords do not match.")
-                    }
-                    else -> {
-                        onSignUp(email, password)
-                    }
-
-                }
+                onSignIn(email, password)
             },
             enabled = !uiState.isLoading,
             modifier = Modifier
@@ -190,46 +202,47 @@ fun SignUpContent(
             )
         ) {
             Text(
-                text = if (uiState.isLoading) {
-                    "Creating Account..."
-                } else {
-                    "Create Account"
-                },
+                text = if (uiState.isLoading) "Signing In..." else "Sign In",
                 fontSize = 17.sp
-            )
-        }
-
-        // Conditional text field that shows Sign up errors
-        uiState.errorMessage?.takeIf { it.isNotBlank() }?.let { error ->
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                text = error,
-                color = Color.Red,
-                fontSize = 14.sp,
-                modifier = Modifier.fillMaxWidth()
             )
         }
 
         Spacer(modifier = Modifier.height(25.dp))
 
+        // Divider
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center
+            verticalAlignment = Alignment.CenterVertically
         ) {
+            HorizontalDivider(modifier = Modifier.weight(1f))
+
             Text(
-                text = "Already have an account? ",
+                text = "OR",
+                modifier = Modifier.padding(horizontal = 14.dp),
+                color = BookAISecondary,
+                fontSize = 13.sp
+            )
+
+            HorizontalDivider(modifier = Modifier.weight(1f))
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // Sign up
+        Row {
+            Text(
+                text = "Don't have an account? ",
                 color = BookAISecondary,
                 fontSize = 15.sp
             )
 
             Text(
-                text = "Sign In",
+                text = "Sign Up",
                 color = BookAIPrimary,
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.sp,
                 modifier = Modifier.clickable {
-                    onSignInClick()
+                    onSignUpClicked()
                 }
             )
         }
@@ -238,13 +251,13 @@ fun SignUpContent(
 
 @Preview(showBackground = true, showSystemUi = true)
 @Composable
-fun SignUpPreview() {
+fun SignInPreview() {
     BookAITheme {
-        SignUpContent(
+        SignInContent(
             uiState = AuthUiState(),
-            onSignUp = { _, _ -> },
-            onValidationError = {},
-            onSignInClick = {}
+            onSignIn = { _, _ -> },
+            onClearError = {},
+            onSignUpClicked = {}
         )
     }
 }
