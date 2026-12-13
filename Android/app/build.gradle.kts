@@ -42,7 +42,6 @@ android {
 
 dependencies {
     implementation(libs.androidx.lifecycle.viewmodel)
-    implementation(libs.androidx.material3)
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.kotlinx.coroutines.play.services)
     // Retrofit HTTP client

@@ -184,7 +184,8 @@ fun HomeContent(
 
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
+                .weight(1f)
                 .background(BookAIBackground)
                 // Adds padding to account for areas where ap content shouldn't be drawn
                 .windowInsetsPadding(WindowInsets.safeDrawing)

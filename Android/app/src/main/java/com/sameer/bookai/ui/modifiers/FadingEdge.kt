@@ -18,7 +18,7 @@ fun Modifier.verticalFadingEdge(
     )
     .drawWithContent {
         val fadeHeight = 32.dp.toPx()
-        val fadeFraction = fadeHeight / size.height
+        val fadeFraction = if (size.height > 0f) (fadeHeight / size.height).coerceIn(0f, 0.5f) else 0f
 
         drawContent()
 
