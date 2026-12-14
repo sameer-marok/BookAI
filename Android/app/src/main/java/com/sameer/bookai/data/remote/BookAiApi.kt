@@ -1,5 +1,7 @@
 package com.sameer.bookai.data.remote
 
+import com.sameer.bookai.data.remote.model.AskBookRequest
+import com.sameer.bookai.data.remote.model.AskBookResponse
 import com.sameer.bookai.data.remote.model.AuthSessionResponse
 import com.sameer.bookai.data.remote.model.Book
 import com.sameer.bookai.data.remote.model.ConfirmUploadRequest
@@ -62,4 +64,12 @@ interface BookAiApi {
         @Header("Authorization") token: String,
         @Path("bookId") bookId: String
     ): IndexingStatusResponse
+
+    // Endpoint to ask question about specific book
+    @POST("api/books/{bookId}/ask")
+    suspend fun askBookQuestion(
+        @Header("Authorization") token: String,
+        @Path("bookId") bookId: String,
+        @Body request: AskBookRequest
+    ) : AskBookResponse
 }
