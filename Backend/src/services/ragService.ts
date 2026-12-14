@@ -32,7 +32,7 @@ export async function answerBookQuestion(
 
     // 4. Generate an answer using the retrieved context
     const response = await openai.responses.create({
-        model: "gpt-5-mini",
+        model: "gpt-6.1-terra",
         instructions: `
             You are an assistant that answers questions about books.
             Answer the user's question using only the provided book context.
