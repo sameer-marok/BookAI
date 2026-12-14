@@ -1,10 +1,13 @@
 package com.sameer.bookai.auth
 
 import androidx.compose.runtime.Composable
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.google.firebase.auth.FirebaseAuth
+import com.sameer.bookai.ui.screens.BookDetailsScreen
 import com.sameer.bookai.ui.screens.HomeScreen
 import com.sameer.bookai.ui.screens.SignInScreen
 import com.sameer.bookai.ui.screens.SignUpScreen
@@ -83,6 +86,37 @@ fun AuthNavigation() {
                             inclusive = true
                         }
                     }
+                },
+                onBookClicked = { book ->
+                    navController.currentBackStackEntry
+                        ?.savedStateHandle
+                        ?.set("bookTitle", book.title)
+
+                    navController.navigate("book_details/${book.id}")
+                }
+            )
+        }
+        // Book Details screen
+        composable(
+            route = "book_details/{bookId}",
+            // We need to tell Navigation what type of argument it represents
+            arguments = listOf(
+                navArgument("bookId") {
+                    type = NavType.StringType
+                }
+            )
+        ) { backStackEntry ->
+            // retrieve arguments
+            val bookId = backStackEntry.arguments?.getString("bookId") ?: ""
+
+            BookDetailsScreen(
+                bookId = bookId,
+                onBackClicked = {
+                    navController.popBackStack()
+                },
+                navController = navController,
+                onStartChatting = {
+                    // We'll add chat navigation when we build the chat screen.
                 }
             )
         }
