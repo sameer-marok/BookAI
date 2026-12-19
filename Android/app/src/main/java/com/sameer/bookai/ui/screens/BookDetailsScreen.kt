@@ -21,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavController
 import com.sameer.bookai.books.BookDetailsUiState
 import com.sameer.bookai.books.BookDetailsViewModel
 import com.sameer.bookai.ui.theme.BookAITheme
@@ -29,14 +28,11 @@ import com.sameer.bookai.ui.theme.BookAITheme
 @Composable
 fun BookDetailsScreen(
     bookId: String,
-    navController: NavController,
+    bookTitle: String,
     onBackClicked: () -> Unit,
     onStartChatting: () -> Unit,
     viewModel: BookDetailsViewModel = viewModel()
 ) {
-    val bookTitle = navController.previousBackStackEntry
-        ?.savedStateHandle
-        ?.get<String>("bookTitle") ?: "Book Details"
 
     val uiState by viewModel.uiState.collectAsState()
 
