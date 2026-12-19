@@ -4,5 +4,6 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class AskBookRequest(
-    val question: String
+    val question: String,
+    val history: List<ChatHistoryMessage> = emptyList()
 )

@@ -228,7 +228,7 @@ router.post("/confirm-upload", authenticate, async (req, res) => {
 router.post("/:bookId/ask", authenticate, async (req, res) => {
     try {
         const { bookId } = req.params;
-        const { question } = req.body;
+        const { question, history = [] } = req.body;
 
         if (typeof bookId !== "string") {
             return res.status(400).json({
@@ -274,7 +274,7 @@ router.post("/:bookId/ask", authenticate, async (req, res) => {
             });
         }
 
-        const answer = await answerBookQuestion(question, bookId);
+        const answer = await answerBookQuestion(question, bookId, history);
 
         return res.json({ answer });
 
