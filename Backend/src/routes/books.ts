@@ -228,7 +228,7 @@ router.post("/confirm-upload", authenticate, async (req, res) => {
 router.post("/:bookId/ask", authenticate, async (req, res) => {
     try {
         const { bookId } = req.params;
-        const { question, history = [] } = req.body;
+        const { question, history } = req.body;
 
         if (typeof bookId !== "string") {
             return res.status(400).json({
@@ -241,6 +241,27 @@ router.post("/:bookId/ask", authenticate, async (req, res) => {
                 message: "Question is required",
             });
         }
+
+        if (
+             history !== undefined &&
+             (!Array.isArray(history) ||
+                 history.some(
+                     (message) =>
+                         !message ||
+                         (message.role !== "user" && message.role !== "assistant") ||
+                         typeof message.content !== "string"
+                 ))
+         ) {
+             return res.status(400).json({
+                 message: "Invalid conversation history",
+             });
+         }
+
+         if (history && history.length > 10) {
+             return res.status(400).json({
+                 message: "Conversation history must contain at most 10 messages",
+             });
+         }
 
         const user = await User.findOne({
             firebaseUid: req.user?.firebaseUid,

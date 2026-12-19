@@ -25,16 +25,18 @@ class ChatViewModel: ViewModel() {
     private val _uiState = MutableStateFlow(ChatUiState())
     val uiState: StateFlow<ChatUiState> = _uiState
 
-    fun sendMessage(bookId: String, question: String) {
-        if (question.isBlank() || _uiState.value.isLoading) return
-        val question = question.trim()
+    fun sendMessage(bookId: String, rawQuestion: String) {
+        if (rawQuestion.isBlank() || _uiState.value.isLoading) return
+        val question = rawQuestion.trim()
 
         viewModelScope.launch {
 
             val currentMessages = _uiState.value.messages
 
             // Convert previous messages into API conversation history
-            val history = currentMessages.map { message ->
+            val history = currentMessages
+                .takeLast(10)
+                .map { message ->
                 ChatHistoryMessage(
                     role = if (message.isUser) "user" else "assistant",
                     content = message.content
