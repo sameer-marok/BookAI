@@ -5,12 +5,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -46,6 +48,14 @@ fun ChatContent(
     onSendMessage: (String) -> Unit
 ) {
     var question by rememberSaveable { mutableStateOf("") }
+    val listState = rememberLazyListState()
+
+    // Scroll to bottom when new messages are added or when loading state changes
+    LaunchedEffect(uiState.messages.size, uiState.isLoading) {
+        if (uiState.messages.isNotEmpty()) {
+            listState.animateScrollToItem(uiState.messages.lastIndex)
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -62,11 +72,11 @@ fun ChatContent(
         ) {
             Text(
                 text = bookTitle,
+                modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.titleLarge,
+                overflow = TextOverflow.Ellipsis,
                 maxLines = 1,
             )
-
-            Spacer(modifier = Modifier.weight(1f))
 
             TextButton(onClick = onBackClicked) {
                 Text("Back")
@@ -75,6 +85,7 @@ fun ChatContent(
 
         // Messages
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth(),
