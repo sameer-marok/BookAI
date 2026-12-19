@@ -21,10 +21,13 @@ export async function answerBookQuestion(
 ): Promise<string> {
 
     // Build a contextual query using recent conversation history
+    const maxHistoryLength = 6000;
+
     const retrievalQuery = [
     ...history.map(message => `${message.role}: ${message.content}`),
         `user: ${question}`,
-    ].join("\n");
+    ].join("\n")
+    .slice(-maxHistoryLength) // Keep only the last maxHistoryLength characters of the query
 
     // 1. Generate embedding for the contextual query
     const [queryEmbedding] = await generateEmbeddings([retrievalQuery]);
