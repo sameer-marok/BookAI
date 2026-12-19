@@ -7,10 +7,17 @@ const openai = new OpenAI({
     apiKey: env.openai.apiKey,
 });
 
+// Type representing a message in the chat history with role and content
+type ChatHistoryMessage = {
+    role: "user" | "assistant";
+    content: string;
+};
+
 // Service for answering questions about books using retrieved relevant chunks and OpenAI's GPT model
 export async function answerBookQuestion(
     question: string,
-    bookId: string
+    bookId: string,
+    history: ChatHistoryMessage[] = []
 ): Promise<string> {
 
     // 1. Generate embedding for the user's question
@@ -30,12 +37,20 @@ export async function answerBookQuestion(
         .map(chunk => chunk.text)
         .join("\n\n");
 
+    // 3.1 Format conversation history
+    const conversationHistory = history
+        .map(message => `${message.role}: ${message.content}`)
+        .join("\n\n");
+
     // 4. Generate an answer using the retrieved context
     const response = await openai.responses.create({
         model: "gpt-6.1-terra",
         instructions: `
             You are an assistant that answers questions about books.
-            Answer the user's question using only the provided book context.
+
+            Answer the user's latest question using only the provided book context.
+            Use conversation history to understand references and follow-up questions.
+            
             If the context does not contain enough information to answer,
             politely explain that you couldn't find the answer in the book.
 
@@ -49,6 +64,9 @@ export async function answerBookQuestion(
         input: `
             Book context:
             ${context}
+
+            Conversation history:
+            ${conversationHistory || "No previous conversation."}
 
             User question:
             ${question}

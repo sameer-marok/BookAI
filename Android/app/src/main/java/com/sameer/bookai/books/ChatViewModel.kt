@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.google.firebase.auth.FirebaseAuth
 import com.sameer.bookai.data.remote.RetrofitInstance
 import com.sameer.bookai.data.remote.model.AskBookRequest
+import com.sameer.bookai.data.remote.model.ChatHistoryMessage
 import com.sameer.bookai.data.remote.model.ChatMessage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -24,10 +25,24 @@ class ChatViewModel: ViewModel() {
     private val _uiState = MutableStateFlow(ChatUiState())
     val uiState: StateFlow<ChatUiState> = _uiState
 
-    fun sendMessage(bookId: String, question: String) {
-        if (question.isBlank() || _uiState.value.isLoading) return
+    fun sendMessage(bookId: String, rawQuestion: String) {
+        if (rawQuestion.isBlank() || _uiState.value.isLoading) return
+        val question = rawQuestion.trim()
 
         viewModelScope.launch {
+
+            val currentMessages = _uiState.value.messages
+
+            // Convert previous messages into API conversation history
+            val history = currentMessages
+                .takeLast(10)
+                .map { message ->
+                ChatHistoryMessage(
+                    role = if (message.isUser) "user" else "assistant",
+                    content = message.content
+                )
+            }
+
             // Add the user's message immediately
             _uiState.value = _uiState.value.copy(
                 messages = _uiState.value.messages + ChatMessage(
@@ -48,7 +63,7 @@ class ChatViewModel: ViewModel() {
                 val response = RetrofitInstance.api.askBookQuestion(
                     token = "Bearer $token",
                     bookId = bookId,
-                    request = AskBookRequest(question)
+                    request = AskBookRequest(question, history = history)
                 )
 
                 // Add the AI response
