@@ -20,8 +20,14 @@ export async function answerBookQuestion(
     history: ChatHistoryMessage[] = []
 ): Promise<string> {
 
-    // 1. Generate embedding for the user's question
-    const [queryEmbedding] = await generateEmbeddings([question]);
+    // Build a contextual query using recent conversation history
+    const retrievalQuery = [
+    ...history.map(message => `${message.role}: ${message.content}`),
+        `user: ${question}`,
+    ].join("\n");
+
+    // 1. Generate embedding for the contextual query
+    const [queryEmbedding] = await generateEmbeddings([retrievalQuery]);
 
     // 2. Retrieve relevant chunks from the selected book
     const relevantChunks = await searchBookChunks(bookId, queryEmbedding);
