@@ -8,6 +8,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -54,14 +55,13 @@ import com.sameer.bookai.data.remote.model.Book
 import com.sameer.bookai.ui.theme.BookAITheme
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.IconButton
-import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.shape.RoundedCornerShape
 import com.sameer.bookai.ui.components.BookListItem
 import com.sameer.bookai.ui.modifiers.verticalFadingEdge
-import com.sameer.bookai.ui.theme.BookAIBackground
-import com.sameer.bookai.ui.theme.BookAINavy
 
 
 @Composable
@@ -134,19 +134,13 @@ fun HomeContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(BookAIBackground)
-            // Adds padding to account for areas where ap content shouldn't be drawn
+            .background(MaterialTheme.colorScheme.background)
             .windowInsetsPadding(WindowInsets.safeDrawing)
-            //.padding(horizontal = 28.dp)
-            .padding(top = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+            .padding(horizontal = 20.dp)
+            .padding(top = 12.dp, bottom = 16.dp),
+        horizontalAlignment = Alignment.Start,
         verticalArrangement = Arrangement.Top
     ) {
-        if (uiState.isLoading) CircularProgressIndicator()
-
-        uiState.errorMessage?.let {
-            Text(text = it, color = MaterialTheme.colorScheme.error)
-        }
         // Reset the dialog and selected PDF URI when upload is successful
         LaunchedEffect(uiState.uploadSuccess) {
             if (uiState.uploadSuccess) {
@@ -155,239 +149,270 @@ fun HomeContent(
                 bookTitle = ""
             }
         }
-        // Top app bar
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(BookAINavy)
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(
-                text = "BookAI",
-                style = MaterialTheme.typography.titleLarge,
-                color = Color.White
-            )
 
-            TextButton(
-                onClick = {
-                    signOut()
-                    onSignOutClicked()
-                }
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(26.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.primaryContainer
+            )
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp, vertical = 16.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "Sign Out",
-                    color = Color.White
-                )
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.MenuBook,
+                        contentDescription = null,
+                        modifier = Modifier.padding(10.dp).size(28.dp),
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
+
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 12.dp)
+                ) {
+                    Text(
+                        text = "BookAI",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                    Text(
+                        text = "Your personal reading space",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                    )
+                }
+
+                TextButton(
+                    onClick = {
+                        signOut()
+                        onSignOutClicked()
+                    }
+                ) {
+                    Text(
+                        text = "Sign out",
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                }
             }
+        }
+
+        if (uiState.isLoading) {
+            LinearProgressIndicator(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp)
+            )
         }
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .background(BookAIBackground)
-                // Adds padding to account for areas where ap content shouldn't be drawn
-                .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(horizontal = 28.dp)
-                .padding(top = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Top
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            // Library heading
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column {
-                    Text(
-                        text = "Your Library",
-                        style = MaterialTheme.typography.titleLarge
-                    )
-
-                    Text(
-                        text = "${uiState.books.size} books",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                IconButton(
-                    onClick = { loadBooks() },
-                    enabled = !uiState.isLoading
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Refresh,
-                        contentDescription = "Refresh books"
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Show the dialog to enter the book title when a PDF is selected
-            if (showTitleDialog) {
-                AlertDialog(
-                    onDismissRequest = {
-                        // Dismiss the dialog only if not loading
-                        if (!uiState.isLoading) {
-                            showTitleDialog = false
-                            selectedPdfUri = null
-                            bookTitle = ""
-                        }
-                    },
-                    title = {
-                        Text("Choose a title for your book")
-                    },
-                    text = {
-                        Column {
-                            OutlinedTextField(
-                                value = bookTitle,
-                                onValueChange = { bookTitle = it },
-                                label = { Text("Book title") },
-                                singleLine = true
-                            )
-
-                            uiState.errorMessage?.let { message ->
-                                Text(
-                                    text = message,
-                                    color = MaterialTheme.colorScheme.error
-                                )
-                            }
-                        }
-                    },
-                    confirmButton = {
-                        TextButton(
-                            onClick = {
-                                val uri = selectedPdfUri
-
-                                if (uri != null && bookTitle.isNotBlank() && !uiState.isLoading) {
-                                    uploadBook(
-                                        context,
-                                        uri,
-                                        bookTitle.trim()
-                                    )
-                                }
-                            },
-                            enabled = bookTitle.isNotBlank() &&
-                                    selectedPdfUri != null &&
-                                    !uiState.isLoading
-                        ) {
-                            if (uiState.isLoading) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(18.dp),
-                                    strokeWidth = 2.dp
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text("Uploading...")
-                            } else {
-                                Text("Upload")
-                            }
-                        }
-                    },
-                    dismissButton = {
-                        TextButton(
-                            onClick = {
-                                if (!uiState.isLoading) {
-                                    showTitleDialog = false
-                                    selectedPdfUri = null
-                                    bookTitle = ""
-                                }
-                            },
-                            enabled = !uiState.isLoading
-                        ) {
-                            Text("Cancel")
-                        }
-                    }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Your library",
+                    style = MaterialTheme.typography.titleLarge
+                )
+                Text(
+                    text = "${uiState.books.size} ${if (uiState.books.size == 1) "book" else "books"}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
-            LazyColumn(
-                state = listState,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f) // Fill remaining space after other UI elements
-                    .verticalFadingEdge(
-                        fadeTop = listState.canScrollBackward,
-                        fadeBottom = listState.canScrollForward
-                    ),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Top
+            IconButton(
+                onClick = { loadBooks() },
+                enabled = !uiState.isLoading
             ) {
-                if (uiState.books.isEmpty() && !uiState.isLoading) {
-                    item {
+                Icon(
+                    imageVector = Icons.Default.Refresh,
+                    contentDescription = "Refresh books",
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
+
+        uiState.errorMessage?.let { error ->
+            Spacer(modifier = Modifier.height(8.dp))
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.errorContainer
+            ) {
+                Text(
+                    text = error,
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        if (showTitleDialog) {
+            AlertDialog(
+                onDismissRequest = {
+                    if (!uiState.isLoading) {
+                        showTitleDialog = false
+                        selectedPdfUri = null
+                        bookTitle = ""
+                    }
+                },
+                title = {
+                    Text("Choose a title for your book")
+                },
+                text = {
+                    Column {
+                        OutlinedTextField(
+                            value = bookTitle,
+                            onValueChange = { bookTitle = it },
+                            label = { Text("Book title") },
+                            singleLine = true
+                        )
+
+                        uiState.errorMessage?.let { message ->
+                            Text(
+                                text = message,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            val uri = selectedPdfUri
+
+                            if (uri != null && bookTitle.isNotBlank() && !uiState.isLoading) {
+                                uploadBook(context, uri, bookTitle.trim())
+                            }
+                        },
+                        enabled = bookTitle.isNotBlank() &&
+                            selectedPdfUri != null &&
+                            !uiState.isLoading
+                    ) {
+                        if (uiState.isLoading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Uploading...")
+                        } else {
+                            Text("Upload")
+                        }
+                    }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = {
+                            if (!uiState.isLoading) {
+                                showTitleDialog = false
+                                selectedPdfUri = null
+                                bookTitle = ""
+                            }
+                        },
+                        enabled = !uiState.isLoading
+                    ) {
+                        Text("Cancel")
+                    }
+                }
+            )
+        }
+
+        LazyColumn(
+            state = listState,
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .verticalFadingEdge(
+                    fadeTop = listState.canScrollBackward,
+                    fadeBottom = listState.canScrollForward
+                ),
+            contentPadding = PaddingValues(bottom = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            if (uiState.books.isEmpty() && !uiState.isLoading) {
+                item {
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 20.dp),
+                        shape = RoundedCornerShape(24.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.primaryContainer
+                        )
+                    ) {
                         Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 64.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
+                            modifier = Modifier.padding(24.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.MenuBook,
                                 contentDescription = null,
-                                modifier = Modifier.size(64.dp),
+                                modifier = Modifier.size(36.dp),
                                 tint = MaterialTheme.colorScheme.primary
                             )
-
-                            Spacer(modifier = Modifier.height(16.dp))
-
                             Text(
                                 text = "Your library is empty",
-                                style = MaterialTheme.typography.titleMedium
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
                             )
-
-                            Spacer(modifier = Modifier.height(8.dp))
-
                             Text(
                                 text = "Upload your first book to start chatting with it.",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
                             )
                         }
                     }
-                } else {
-                    items(
-                        items = uiState.books,
-                        key = { it.id }
-                    ) { book ->
-                        BookListItem(
-                            book = book,
-                            onClick = {
-                                onBookClicked(book)
-                            }
-                        )
-
-                        Spacer(modifier = Modifier.height(12.dp))
-                    }
+                }
+            } else {
+                items(
+                    items = uiState.books,
+                    key = { it.id }
+                ) { book ->
+                    BookListItem(
+                        book = book,
+                        onClick = { onBookClicked(book) }
+                    )
                 }
             }
+        }
 
-            Spacer(Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
-            Button(
-                onClick = {
-                    clearError()
-                    pdfPicker.launch(arrayOf("application/pdf"))
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 28.dp),
-                enabled = !uiState.isLoading
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Add,
-                    contentDescription = null
-                )
+        Button(
+            onClick = {
+                clearError()
+                pdfPicker.launch(arrayOf("application/pdf"))
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(56.dp),
+            shape = RoundedCornerShape(18.dp),
+            enabled = !uiState.isLoading
+        ) {
+            Icon(
+                imageVector = Icons.Default.Add,
+                contentDescription = null
+            )
 
-                Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(8.dp))
 
-                Text("Upload a book")
-            }
-
+            Text("Upload a book")
         }
 
     }
