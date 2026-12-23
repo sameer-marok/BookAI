@@ -14,6 +14,7 @@ import okhttp3.RequestBody
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.HTTP
 import retrofit2.http.Header
 import retrofit2.http.POST
 import retrofit2.http.PUT
@@ -75,8 +76,19 @@ interface BookAiApi {
         @Body request: AskBookRequest
     ) : AskBookResponse
 
+    // Endpoint to add FCM token to User in mongoDB
     @POST("api/notifications/register-device")
     suspend fun registerDevice(
+        @Header("Authorization") token: String,
+        @Body request: RegisterDeviceRequest
+    ): RegisterDeviceResponse
+
+    @HTTP(
+        method = "DELETE",
+        path = "api/notifications/unregister-device",
+        hasBody = true
+    )
+    suspend fun unregisterDevice(
         @Header("Authorization") token: String,
         @Body request: RegisterDeviceRequest
     ): RegisterDeviceResponse

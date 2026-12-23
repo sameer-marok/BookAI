@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.firebase.auth.FirebaseAuth
 import com.sameer.bookai.data.remote.RetrofitInstance
+import com.sameer.bookai.notifications.NotificationRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -127,8 +128,17 @@ class AuthViewModel : ViewModel() {
     }
 
     fun signOut() {
-        auth.signOut()
-        _uiState.value = AuthUiState(isLoggedIn = false)
+        viewModelScope.launch {
+            // Remove FCM token from User using unregister endpoint
+            try {
+                NotificationRepository().unregisterDevice()
+            } catch (e: Exception) {
+                e.printStackTrace()
+            } finally {
+                auth.signOut()
+                _uiState.value = AuthUiState(isLoggedIn = false)
+            }
+        }
     }
 
     fun checkSession() {
