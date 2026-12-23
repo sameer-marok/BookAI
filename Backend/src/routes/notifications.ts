@@ -8,7 +8,7 @@ router.post("/register-device", authenticate, async (req, res) => {
     try {
         const { fcmToken } = req.body;
 
-        if (!fcmToken) {
+        if (typeof fcmToken !== "string" || fcmToken.trim().length === 0) {
             return res.status(400).json({
                 message: "FCM token is required",
             });
@@ -55,7 +55,7 @@ router.delete("/unregister-device", authenticate, async (req, res) => {
     try {
         const { fcmToken } = req.body;
 
-        if (!fcmToken) {
+        if (typeof fcmToken !== "string" || fcmToken.trim().length === 0) {
             return res.status(400).json({
                 message: "FCM token is required",
             });
