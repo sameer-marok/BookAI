@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 // define the schema for the User model
 const userSchema = new mongoose.Schema(
     {
+        // Firebase UID for identifying the user in Firebase Authentication
         firebaseUid: {
             type: String,
             required: true,
@@ -10,6 +11,11 @@ const userSchema = new mongoose.Schema(
         email: {
             type: String,
             required: true,
+        },
+        // Firebase Cloud Messaging token for push notifications
+        fcmTokens: {
+            type: [String], // tokens for different devices
+            default: [],
         },
     },
     // schema options

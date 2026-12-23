@@ -6,7 +6,6 @@ import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
@@ -60,6 +59,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.foundation.shape.RoundedCornerShape
+import com.sameer.bookai.notifications.NotificationViewModel
 import com.sameer.bookai.ui.components.BookListItem
 import com.sameer.bookai.ui.modifiers.verticalFadingEdge
 
@@ -68,10 +68,16 @@ import com.sameer.bookai.ui.modifiers.verticalFadingEdge
 fun HomeScreen(
     bookViewModel: BookViewModel = viewModel(),
     authViewModel: AuthViewModel = viewModel(),
+    notificationViewModel: NotificationViewModel = viewModel(),
     onSignOutClicked: () -> Unit,
     onBookClicked: (Book) -> Unit
 ) {
     val uiState by bookViewModel.uiState.collectAsStateWithLifecycle()
+
+    // Register device for push notifications
+    LaunchedEffect(Unit) {
+        notificationViewModel.registerDevice()
+    }
 
     HomeContent(
         uiState,
